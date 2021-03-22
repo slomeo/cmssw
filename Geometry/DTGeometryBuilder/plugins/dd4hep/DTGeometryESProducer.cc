@@ -36,6 +36,7 @@
 #include "FWCore/ParameterSet/interface/ParameterSet.h"
 #include "FWCore/Utilities/interface/ESGetToken.h"
 #include "FWCore/Utilities/interface/ReusableObjectHolder.h"
+#include "FWCore/MessageLogger/interface/MessageLogger.h"
 #include "Geometry/MuonNumbering/interface/MuonGeometryNumbering.h"
 #include "Geometry/MuonNumbering/interface/MuonGeometryConstants.h"
 #include "Geometry/Records/interface/MuonNumberingRecord.h"
@@ -100,12 +101,14 @@ DTGeometryESProducer::DTGeometryESProducer(const ParameterSet& iConfig)
   auto cc = setWhatProduced(this);
 
   if (m_applyAlignment) {
+    edm::LogVerbatim("DTGeometryESProducer") << "(0) DTGeometryESProducer - Alignment ";
     m_globalPositionToken = cc.consumes(edm::ESInputTag{"", m_alignmentsLabel});
     m_alignmentsToken = cc.consumes(edm::ESInputTag{"", m_alignmentsLabel});
     m_alignmentErrorsToken = cc.consumes(edm::ESInputTag{"", m_alignmentsLabel});
   }
 
   if (m_fromDDD) {
+    edm::LogVerbatim("DTGeometryESProducer") << "(0) DTGeometryESProducer - DDD ";
     m_mdcToken = cc.consumes();
     m_cpvToken = cc.consumes();
     m_registryToken = cc.consumes();
