@@ -82,9 +82,8 @@ private:
   edm::ESGetToken<MuonGeometryConstants, IdealGeometryRecord> m_mdcToken;
   edm::ESGetToken<DDDetector, IdealGeometryRecord> m_cpvToken;
   edm::ESGetToken<DDSpecParRegistry, DDSpecParRegistryRcd> m_registryToken;
-  const ESInputTag m_tag;
+
   const string m_alignmentsLabel;
-  const string m_myLabel;
   const string m_attribute;
   const string m_value;
   bool m_applyAlignment;
@@ -92,32 +91,25 @@ private:
 };
 
 DTGeometryESProducer::DTGeometryESProducer(const ParameterSet& iConfig)
-    : m_tag(iConfig.getParameter<ESInputTag>("DDDetector")),
-      m_alignmentsLabel(iConfig.getParameter<string>("alignmentsLabel")),
-      m_myLabel(iConfig.getParameter<string>("appendToDataLabel")),
-      m_attribute(iConfig.getParameter<string>("attribute")),
-      m_value(iConfig.getParameter<string>("value")),
-      m_fromDDD(iConfig.getParameter<bool>("fromDDD")) {
+  :      m_alignmentsLabel(iConfig.getParameter<string>("alignmentsLabel")),
+	 m_attribute(iConfig.getParameter<string>("attribute")),
+	 m_value(iConfig.getParameter<string>("value")),
+	 m_fromDDD(iConfig.getParameter<bool>("fromDDD")) {
   m_applyAlignment = iConfig.getParameter<bool>("applyAlignment");
 
   auto cc = setWhatProduced(this);
 
   if (m_applyAlignment) {
-    m_globalPositionToken = cc.consumesFrom<Alignments, GlobalPositionRcd>(edm::ESInputTag{"", m_alignmentsLabel});
-    m_alignmentsToken = cc.consumesFrom<Alignments, DTAlignmentRcd>(edm::ESInputTag{"", m_alignmentsLabel});
-    m_alignmentErrorsToken =
-        cc.consumesFrom<AlignmentErrorsExtended, DTAlignmentErrorExtendedRcd>(edm::ESInputTag{"", m_alignmentsLabel});
+    m_globalPositionToken = cc.consumes(edm::ESInputTag{"", m_alignmentsLabel});
+    m_alignmentsToken = cc.consumes(edm::ESInputTag{"", m_alignmentsLabel});
+    m_alignmentErrorsToken = cc.consumes(edm::ESInputTag{"", m_alignmentsLabel});
   }
 
   if (m_fromDDD) {
-    m_mdcToken = cc.consumesFrom<MuonGeometryConstants, IdealGeometryRecord>(edm::ESInputTag{});
-    m_cpvToken = cc.consumesFrom<DDDetector, IdealGeometryRecord>(m_tag);
-    m_registryToken = cc.consumesFrom<DDSpecParRegistry, DDSpecParRegistryRcd>(m_tag);
+    m_mdcToken = cc.consumes();
+    m_cpvToken = cc.consumes();
+    m_registryToken = cc.consumes();
   }
-
-  edm::LogInfo("Geometry") << "@SUB=DTGeometryESProducer"
-                           << "Label '" << m_myLabel << "' " << (m_applyAlignment ? "looking for" : "IGNORING")
-                           << " alignment labels '" << m_alignmentsLabel << "'.";
 }
 
 DTGeometryESProducer::~DTGeometryESProducer() {}
@@ -136,24 +128,21 @@ std::shared_ptr<DTGeometry> DTGeometryESProducer::produce(const MuonGeometryReco
   }
 
   if (m_applyAlignment) {
-    edm::ESHandle<Alignments> globalPosition;
-    record.getRecord<GlobalPositionRcd>().get(m_alignmentsLabel, globalPosition);
-    edm::ESHandle<Alignments> alignments;
-    record.getRecord<DTAlignmentRcd>().get(m_alignmentsLabel, alignments);
-    edm::ESHandle<AlignmentErrorsExtended> alignmentErrors;
-    record.getRecord<DTAlignmentErrorExtendedRcd>().get(m_alignmentsLabel, alignmentErrors);
+    const auto& globalPosition = record.get(m_globalPositionToken);
+    const auto& alignments = record.get(m_alignmentsToken);
+    const auto& alignmentErrors = record.get(m_alignmentErrorsToken);
 
-    if (alignments->empty() && alignmentErrors->empty() && globalPosition->empty()) {
+    if (alignments.empty() && alignmentErrors.empty() && globalPosition.empty()) {
       edm::LogInfo("Config") << "@SUB=DTGeometryRecord::produce"
                              << "Alignment(Error)s and global position (label '" << m_alignmentsLabel
-                             << "') empty: Geometry producer (label "
-                             << "'" << m_myLabel << "') assumes fake and does not apply.";
+                             << "') empty: : it is assumed fake and will not apply.";
+                            
     } else {
       GeometryAligner aligner;
       aligner.applyAlignments<DTGeometry>(&(*host),
-                                          &(*alignments),
-                                          &(*alignmentErrors),
-                                          align::DetectorGlobalPosition(*globalPosition, DetId(DetId::Muon)));
+					  &alignments,
+					  &alignmentErrors,
+					  align::DetectorGlobalPosition(globalPosition, DetId(DetId::Muon)));
     }
   }
 
