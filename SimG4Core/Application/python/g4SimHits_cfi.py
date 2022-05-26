@@ -106,7 +106,7 @@ g4SimHits = cms.EDProducer("OscarMTProducer",
         LVname = cms.string(''),
         NodeNames = cms.vstring('World')
     ),
-    G4Commands = cms.vstring(),
+    G4Commands = cms.vstring('/score/create/boxMesh boxMesh_1','/score/mesh/boxSize 100. 100. 100. cm','/score/mesh/nBin 30 30 30','/score/quantity/energyDeposit eDep','/score/close','/score/list','/score/dumpQuantityToFile boxMesh_1 eDep eDep.txt'),
     SteppingVerbosity = cms.untracked.int32(0),
     StepVerboseThreshold = cms.untracked.double(0.1), # in GeV
     VerboseEvents = cms.untracked.vint32(),

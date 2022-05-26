@@ -53,6 +53,7 @@
 #include "G4PhysicalVolumeStore.hh"
 #include "G4Region.hh"
 #include "G4RegionStore.hh"
+#include "G4ScoringManager.hh"
 
 #include <iostream>
 #include <memory>
@@ -113,6 +114,9 @@ void RunManagerMT::initG4(const DDCompactView* pDD,
 
   G4Timer timer;
   timer.Start();
+
+  G4ScoringManager* scoringManager = G4ScoringManager::GetScoringManager();
+  scoringManager->SetVerboseLevel(1);
 
   G4UImanager::GetUIpointer()->SetCoutDestination(m_UIsession);
   G4UImanager::GetUIpointer()->SetMasterUIManager(true);
